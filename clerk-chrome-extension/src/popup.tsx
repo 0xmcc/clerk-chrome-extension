@@ -16,6 +16,7 @@ import {
   type PopupSerializableCapture,
   type RecentCaptureRecord
 } from "~popupBridge"
+import { startPageFilm } from "~lib/pageFilm"
 import { requestClerkToken } from "~utils/clerk"
 import { openSignInPage } from "~utils/navigation"
 
@@ -250,6 +251,18 @@ function PopupSurface() {
   const [pageContext, setPageContext] = useState<PopupPageContext>(INITIAL_PAGE_CONTEXT)
   const [activeTab, setActiveTab] = useState<chrome.tabs.Tab | null>(null)
   const [recentCaptures, setRecentCaptures] = useState<RecentCaptureRecord[]>([])
+  const [filmError, setFilmError] = useState<string | null>(null)
+  const makeFilm = useCallback(async () => {
+    setFilmError(null)
+    const tab = await queryActiveTab()
+    if (!tab?.id) return
+    try {
+      await startPageFilm(tab.id)
+      window.close()
+    } catch (err) {
+      setFilmError(err instanceof Error ? err.message : String(err))
+    }
+  }, [])
   const [saveState, setSaveState] = useState<SaveState>({
     status: "idle",
     message: ""
@@ -663,6 +676,11 @@ function PopupSurface() {
               {secondaryAction.label}
             </button>
           ) : null}
+
+          <button className="momentum-secondary-button" onClick={() => void makeFilm()}>
+            Make explainer video
+          </button>
+          {filmError ? <div className="momentum-recent-meta">{filmError}</div> : null}
         </div>
       </div>
     </div>
